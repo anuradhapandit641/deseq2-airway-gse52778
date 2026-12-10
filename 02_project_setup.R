@@ -174,3 +174,68 @@ print(dotplot(ego_bp, showCategory = 10, title = "Top GO Biological Processes (D
 
 # Close the PNG device so the file finishes saving
 dev.off()
+
+# Genes significantly UP-regulated after dexamethasone treatment (padj < 0.05 and log2FoldChange > 1)
+up_genes <- subset(res_df, padj < 0.05 & log2FoldChange > 1)$ensembl_clean
+
+# Genes significantly DOWN-regulated after dexamethasone treatment (padj < 0.05 and log2FoldChange < -1)
+down_genes <- subset(res_df, padj < 0.05 & log2FoldChange < -1)$ensembl_clean
+
+# Check how many genes are in each group
+length(up_genes)
+length(down_genes)
+
+# Run GO Biological Process enrichment on UP-regulated genes
+ego_up <- enrichGO(
+  gene = up_genes,
+  universe = res_df$ensembl_clean,
+  OrgDb = org.Hs.eg.db,
+  keyType = "ENSEMBL",
+  ont = "BP",
+  pAdjustMethod = "BH",
+  pvalueCutoff = 0.05,
+  qvalueCutoff = 0.05
+)
+
+# View the top 5 pathways for UP-regulated genes
+head(as.data.frame(ego_up)[, c("Description", "GeneRatio", "p.adjust", "Count")], 5)
+
+# Map clean Ensembl IDs to human gene symbols (e.g., ENSG... -> gene symbol)
+res_df$gene_symbol <- mapIds(
+  org.Hs.eg.db,
+  keys = res_df$ensembl_clean,
+  column = "SYMBOL",
+  keytype = "ENSEMBL",
+  multiVals = "first"
+)
+
+# Check how many genes got a gene symbol
+sum(!is.na(res_df$gene_symbol))
+
+# Preview the up-regulated GO dot plot in the Plots pane first
+dotplot(ego_up, showCategory = 10, title = "Top GO Biological Processes (Up-Regulated)")
+
+# Save to your plots folder as 'go_up_dotplot.png'
+png("plots/go_up_dotplot.png", width = 1800, height = 1400, res = 220)
+print(dotplot(ego_up, showCategory = 10, title = "Top GO Biological Processes (Up-Regulated)"))
+dev.off()
+
+# Create 'ego_down' if it isn't already in your R environment
+ego_down <- enrichGO(
+  gene = down_genes,
+  universe = res_df$ensembl_clean,
+  OrgDb = org.Hs.eg.db,
+  keyType = "ENSEMBL",
+  ont = "BP",
+  pAdjustMethod = "BH",
+  pvalueCutoff = 0.05,
+  qvalueCutoff = 0.05
+)
+
+# Preview in the bottom-right Plots pane first
+dotplot(ego_down, showCategory = 10, title = "Top GO Biological Processes (Down-Regulated)")
+
+# Save to your plots folder as 'go_down_dotplot.png'
+png("plots/go_down_dotplot.png", width = 1800, height = 1400, res = 220)
+print(dotplot(ego_down, showCategory = 10, title = "Top GO Biological Processes (Down-Regulated)"))
+dev.off()
